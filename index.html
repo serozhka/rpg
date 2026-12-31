@@ -1227,28 +1227,34 @@ const rigs={},geoS=new Set(),geoC=(k,f)=>{if(!rigs[k])geoS.add(rigs[k]=f());retu
 function rig(key,defs,prims,res,mat,paint){const names=defs.map(d=>d[0]),geo=geoC(key,()=>sculpt(prims(),res,names,null,paint)),g=new T.Group(),B={},at=Object.fromEntries(defs.map(d=>[d[0],d[2]]));for(const[n,p,q]of defs){const b=new T.Bone(),o=p?at[p]:[0,0,0];b.position.set(q[0]-o[0],q[1]-o[1],q[2]-o[2]);(p?B[p]:g).add(b);B[n]=b}
  g.updateMatrixWorld(true);const m=new T.SkinnedMesh(geo,mat);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;g.add(m);m.bind(new T.Skeleton(names.map(n=>B[n])));return{g,B,m}}
 const HANG=.7-.13;
-/* кисти: ладонь и пять пальцев. p=0 спокойная рука, p=1 кулак вокруг рукояти, идущей по z через начало координат.
-   Лепим четыре раза белыми и перекрашиваем: форма общая, у каждого цвета своя только краска */
+/* кисти: ладонь и пять пальцев. p=0 спокойная рука, p=1 кулак вокруг рукояти, идущей по z через начало координат,
+   p=2 три пальца крючком на тетиве, p=3 раскрытая ладонь.
+   Лепим белыми и перекрашиваем: форма общая, у каждого цвета своя только краска */
 const HNDK=1.12,handP=(x,p)=>{const P=[],c='#ffffff|skin',Z=[.035,.012,-.0115,-.034],R=[.0132,.0138,.0134,.0118],k=(pts,r0,r1,b)=>{for(let i=0;i<pts.length-1;i++){const n=pts.length-1;P.push(K_('',pts[i],pts[i+1],mix(r0,r1,i/n),mix(r0,r1,(i+1)/n),c,i?.004:b))}};
  for(let i=0;i<4;i++){const z=Z[i];
-  if(p){P.push(K_('',[0,.07,z*.5],[x*.043,.0,z],.027,.0175,c,.02))}
+  if(p===1){P.push(K_('',[0,.07,z*.5],[x*.043,.0,z],.027,.0175,c,.02))}
   else P.push(K_('',[0,.07,z*.5],[x*.007,-.02,z],.0235,.0165,c,.02))}
  for(let i=0;i<4;i++){const z=Z[i];
-  if(p)k([[x*.047,-.004,z],[x*.031,-.043,z*1.02],[-x*.016,-.047,z],[-x*.043,-.016,z*.97],[-x*.034,.01,z*.95]],R[i],R[i]*.88,.008);
-  else{const L=[.07,.079,.073,.057][i],q=[[x*.008,-.024,z]];let a=.12+i*.07,y=-.024,X=x*.008;for(const[s,d]of[[.42,.28],[.32,.3],[.26,0]]){X-=x*sin(a)*L*s;y-=cos(a)*L*s;q.push([X,y,z*(1+.05*(q.length))]);a+=d}k(q,R[i],R[i]*.74,.008)}}
- if(p)k([[-x*.004,.05,.03],[-x*.03,.034,.05],[-x*.054,.008,.044],[-x*.056,-.014,.034]],.0165,.0125,.02);
+  if(p===2)k(i<3?[[x*.008,-.024,z],[x*.011,-.058,z],[-x*.008,-.083,z],[-x*.034,-.072,z],[-x*.037,-.054,z]]:[[x*.008,-.024,z],[-x*.004,-.055,z],[-x*.034,-.047,z],[-x*.036,-.02,z]],R[i],R[i]*.82,.008);
+  else if(p===1)k([[x*.047,-.004,z],[x*.031,-.043,z*1.02],[-x*.016,-.047,z],[-x*.043,-.016,z*.97],[-x*.034,.01,z*.95]],R[i],R[i]*.88,.008);
+  else{const L=[.07,.079,.073,.057][i],q=[[x*.008,-.024,z]];let a=p?.03:.12+i*.07,y=-.024,X=x*.008;for(const[s,d]of[[.42,.28],[.32,.3],[.26,0]]){X-=x*sin(a)*L*s;y-=cos(a)*L*s;q.push([X,y,z*(1+(p?.13:.05)*(q.length))]);a+=p?.05:d}k(q,R[i],R[i]*.74,.008)}}
+ if(p===2)k([[0,.048,.028],[-x*.022,.018,.036],[-x*.034,-.014,.024]],.0165,.012,.02);
+ else if(p===3)k([[0,.048,.028],[x*.002,.022,.058],[-x*.002,-.001,.079],[-x*.004,-.02,.091]],.0175,.0115,.02);
+ else if(p)k([[-x*.004,.05,.03],[-x*.03,.034,.05],[-x*.054,.008,.044],[-x*.056,-.014,.034]],.0165,.0125,.02);
  else k([[0,.048,.028],[-x*.01,.016,.052],[-x*.019,-.012,.058],[-x*.025,-.034,.054]],.0175,.0115,.02);
  return P},
  /* складки между пальцами темнее, иначе издали они сливаются */
- handG=(S,p,col,fine)=>geoC('hn'+S+p+col+(fine||''),()=>{const b=geoC('hn'+S+p+(fine||''),()=>sculpt(handP(S==='R'?-1:1,p),fine?.0056:.0085,null,null,(x,y,z)=>{const g=y>-.012&&!(p&&x*(S==='R'?-1:1)<.01)?0:Math.max(...[.0235,0,-.0228].map(q=>Math.exp(-(((z-q*(p?1:1.05))/.0032)**2))));const v=1-.42*g;return[v,v*(1-.06*g),v*(1-.08*g)]})),
+ handG=(S,p,col,fine)=>geoC('hn'+S+p+col+(fine||''),()=>{const b=geoC('hn'+S+p+(fine||''),()=>sculpt(handP(S==='R'?-1:1,p),fine?.0056:.0085,null,null,(x,y,z)=>{const g=y>-.012&&!(p===1&&x*(S==='R'?-1:1)<.01)?0:Math.max(...[.0235,0,-.0228].map(q=>Math.exp(-(((z-q*(p===3?1.2:p?1:1.05))/.0032)**2))));const v=1-.42*g;return[v,v*(1-.06*g),v*(1-.08*g)]})),
   g=new T.BufferGeometry();for(const n in b.attributes)g.setAttribute(n,b.attributes[n]);g.setIndex(b.index);const s=/leather|cloth|metal|fur/.test(col)?[1,1,1]:[.8,.715,.65],q=C(col),a=b.attributes.color.array,o=new Float32Array(a.length);for(let i=0;i<a.length;i+=3){o[i]=a[i]*q.r*s[0];o[i+1]=a[i+1]*q.g*s[1];o[i+2]=a[i+2]*q.b*s[2]}
   g.setAttribute('color',f32(o,3));g.setAttribute('lay',f32(new Float32Array(a.length/3).fill(layOf(col.includes('|')?col:col+'|skin')),1));return g}),
  /* сжать руку; a — наклон рукояти вперёд-назад, кисть доворачивается за ним */
- grip=(h,S,a=0)=>{if(!h.hnd)return;h.hnd[S].geometry=handG(S,1,h.hnd.c,h.hnd.f);h.hnd[S].rotation.x=a};
+ setH=(h,S,p)=>{if(h.hnd['p'+S]!==p){h.hnd['p'+S]=p;h.hnd[S].geometry=handG(S,p,h.hnd.c,h.hnd.f)}},
+ grip=(h,S,a=0)=>{if(!h.hnd)return;setH(h,S,1);h.hnd[S].rotation.x=a};
+for(const S of['R','L'])handG(S,3,'#ffffff');
 function human(o,mat=MAT,ms){ms=ms||geoC('ms',()=>skinMat());mat=mat===MAT?geoC('mr',()=>stdMat()):mat;
  const f=o.f?.86:1,r=rig('b'+o.key,HB(o.bone?1:f),()=>o.bp?o.bp():o.bone?boneP(o.bone):bodyP(o),o.bp?.034:o.bone?.0165:.021,ms,o.bp||o.bone?null:(x,y,z,q)=>q&&q.col===o.skin?[.8,.715,.65]:[1,1,1]),B=r.B,hd=o.hp?M(geoC('h'+o.key,()=>sculpt(o.hp(),.026)),mat):o.bone?M(geoC('h'+o.key,()=>sculpt(skullP(o.bone),.0105)),mat):face(o,mat);hd.scale.setScalar(o.hs||1.18);B.hd.add(hd);
  for(const[S,x]of[['R',-1],['L',1]]){B['u'+S].rotation.z=-x*HANG;B['h'+S].rotation.z=x*HANG;B['e'+S].ax=new T.Vector3(-SY,-x*SX,0)}
- const hnd=o.bone||o.bp?null:{};if(hnd){hnd.c=o.hand||o.glove||o.skin;hnd.f=/^(hero|hun|mag)$/.test(o.key)?1:0;for(const S of['R','L']){const m=hnd[S]=M(handG(S,0,hnd.c,hnd.f),mat);m.scale.setScalar(HNDK*f*(1+((o.big||1)-1)*.8));m.castShadow=!!hnd.f;B['h'+S].add(m)}}
+ const hnd=o.bone||o.bp?null:{};if(hnd){hnd.c=o.hand||o.glove||o.skin;hnd.f=/^(hero|hun|mag)$/.test(o.key)?1:0;hnd.pR=hnd.pL=0;for(const S of['R','L']){const m=hnd[S]=M(handG(S,0,hnd.c,hnd.f),mat);m.scale.setScalar(HNDK*f*(1+((o.big||1)-1)*.8));m.castShadow=!!hnd.f;B['h'+S].add(m)}}
  if(!o.bone&&!o.bp&&o.key!=='hero'){const c=o.trim||o.top;B.s.add(M([tor(.098*f,.02,c,0,.415,.005,PI/2+.22),...(o.fore||o.arm||o.key==='smith'?[-1,1].map(x=>tor(.103*f,.02,c,x*.292*f,.365,0,0,PI/2,0)):[])],mat))}
  r.g.rotation.order='YXZ';return{hnd,hRq:B.hR.quaternion.clone(),g:r.g,b:B.b,tor:B.s,head:B.hd,skull:hd,aR:B.aR,aL:B.aL,lR:B.lR,lL:B.lL,kR:B.kR,kL:B.kL,eR:B.eR,eL:B.eL,hR:B.hR,hL:B.hL}}
 const add=(b,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{m.position.set(x,y,z);m.rotation.set(rx,ry,rz);b.add(m);return m};
@@ -1283,7 +1289,7 @@ const HERO={pal:hero};
 {const mr=geoC('mr'),h=HERO.hun=human({key:'hun',skin:'#d39c7a',hair:'#2e2018',style:'wild',top:'#4f6a3a|cloth',arm:'#6b4a30|leather',fore:'#3f5630|cloth',glove:'#4a3222|leather',pants:'#4b4234|cloth',boot:'#4a3222|leather',cuff:'#33251a|leather',eye:'#5a7a3a',extra:[K_('b',[0,.97,0],[0,.76,0],.15,.215,'#4f6a3a|cloth',.05),K_('b',[-.14,.98,0],[.14,.98,0],.09,.09,'#3a2618|leather',.03),E_('s',[0,1.53,-.06],[.17,.075,.15],'#3c5230|cloth',.05),E_('s',[0,1.42,-.17],[.13,.15,.08],'#3c5230|cloth',.06),K_('s',[.2,1.5,.06],[-.15,1.1,.15],.032,.032,'#33251a|leather',.012)]},undefined);
  h.tor.add(M([cyl(.075,.06,.56,14,'#5e3a25|leather',-.07,.3,-.235,0,0,.42),tor(.077,.012,GO,-.185,.555,-.235,PI/2,-.42),tor(.066,.01,GO,.03,.075,-.235,PI/2,-.42),...[...Array(7)].flatMap((_,i)=>{const a=i*.9,r=i?.042:0;return[cyl(.007,.007,.24,5,'#c9a678|wood',-.225+cos(a)*r,.65,-.235+sin(a)*r,0,0,.42),box(.004,.11,.05,i%2?'#d9d1c0|cloth':'#b0483a|cloth',-.255+cos(a)*r,.72,-.235+sin(a)*r,0,a,.42)]})],mr));
  h.tor.add(M([ell(.07,.05,.09,'#6b4a30|leather',.285,.43,0,0,0,-.4),ell(.07,.05,.09,'#6b4a30|leather',-.285,.43,0,0,0,.4)],mr));h.b.add(M([box(.09,.08,.035,GO,0,.08,.125),box(.1,.13,.07,'#5e3a25|leather',-.19,.0,.07,0,-.5),box(.09,.11,.07,'#5e3a25|leather',.19,.02,.07,0,.5),cyl(.018,.02,.26,8,'#33251a|leather',.2,-.1,-.04,.1),box(.05,.02,.07,GO,.2,.04,-.03)],mr));
- const c=mkCape(.5,.82,'#3c5230','#2c3d24');c.position.set(0,.4,-.13);h.tor.add(c);h.cape=c;const b=bowModel();h.hL.add(b);h.bow=b;grip(h,'L',-.6);b.rotation.set(.5,0,0);b.q0=b.quaternion.clone();h.glint=[];scene.add(h.g)}
+ const c=mkCape(.5,.82,'#3c5230','#2c3d24');c.position.set(0,.4,-.13);h.tor.add(c);h.cape=c;const b=bowModel();h.hL.add(b);h.bow=b;grip(h,'L',-.6);handG('R',2,h.hnd.c,1);h.hnd.q0=h.hnd.L.quaternion.clone();b.rotation.set(.5,0,0);b.q0=b.quaternion.clone();h.glint=[];scene.add(h.g)}
 await tick('Собираю героев');
 {const mr=geoC('mr'),h=HERO.mag=human({key:'mag',skin:'#dcab8b',hair:'#c9c6c0',style:'long',beard:.17,age:.8,top:'#33468f|cloth',arm:'#33468f|cloth',pants:'#28346e|cloth',boot:'#3a2a4a|leather',robe:'#33468f|cloth',eye:'#4a8ac0',extra:[K_('b',[-.13,1,0],[.13,1,0],.1,.1,GO,.02),K_('b',[0,.96,.14],[0,.12,.27],.05,.06,'#c9a85a|cloth',.02),...[-1,1].map(x=>K_('e'+(x<0?'R':'L'),[x*.47,1.22,0],[x*.575,1.09,0],.08,.112,'#33468f|cloth',.02)),E_('s',[0,1.51,-.01],[.2,.07,.16],'#28346e|cloth',.05)]});
  const hat=[part(new T.LatheGeometry([[0,.0],[.1,.0],[.235,-.02],[.25,-.012],[.115,.03],[.105,.07],[.08,.2],[.05,.32]].map(p=>new T.Vector2(...p)),26),'#28346e|cloth',0,.222,-.01,-.08),part(new T.ConeGeometry(.052,.26,14),'#28346e|cloth',0,.64,-.085,-.5),tor(.11,.016,GO,0,.262,-.012,PI/2-.08),ell(.02,.026,.012,'#6fd0ff',0,.268,.1)];h.skull.add(M(hat,mr));
@@ -1646,7 +1652,7 @@ function moveU(u,vx,vz,sp,dt){const l=hypot(vx,vz);u.mv=l>.05?1:0;if(u.ice>0)sp*
  if(l>.05&&hypot(u.x-ox,u.z-oz)<sp*dt*.35){u.sd??=random()<.5?1:-1;if((u.bk=(u.bk||0)+dt)>2.5){u.sd*=-1;u.bk=0}moveTo(u,u.x-vz*dt*.9*u.sd,u.z+vx*dt*.9*u.sd,.42)}
  u.spd=sp}
 function showU(u,dt,far){u.fl-=dt;u.ice-=dt;u.sw=max(0,u.sw-dt);if(u.fl>0)u.mat.emissive.setRGB(.8,.35,.3);else if(u.ice>0)u.mat.emissive.setRGB(.04,.22,.42);else u.mat.emissive.setRGB(0,0,0);u.ms.emissive.copy(u.mat.emissive);u.g.position.set(u.x,H(u.x,u.z),u.z);u.g.rotation.y=u.ry;fS.center.set(u.x,H(u.x,u.z)+1,u.z);fS.radius=2;const see=u.g.visible=!far&&fru.intersectsSphere(fS);if(!see)return;
- animHuman(u,u.spd||2,dt)}
+ animHuman(u,u.spd||2,dt);if(u.role==='civ'){greetN(u,u.h,u.run||u.sit||u.w>0||u.sw>0?99:hypot(P.x-u.x,P.z-u.z));if(u.wv)waveArm(u.h,u.wv,uT.value-u.w0)}}
 const inScene=(o,on)=>{if(on!==(o.g.parent===scene))on?scene.add(o.g):scene.remove(o.g)};
 function stepPal(u,dt){const dp=hypot(P.x-u.x,P.z-u.z),near80=dp<85&&space(u.x,u.z)===SPC;inScene(u,near80);
  if(u.dead){u.dead+=dt;if(near80&&u.dead<2.6){u.g.visible=true;dieFoe(u)}else u.g.visible=false;if(u.party){if(u.dead>4&&!foes.some(e=>!e.dead&&e.st==='chase')){Object.assign(u,{dead:0,hp:u.t.hp*.6,x:P.x+rnd(-2,2),z:P.z+rnd(-2,2),fall:undefined});u.g.rotation.set(0,u.ry,0)}}else if(u.dead>(u.rez||40)&&(dp>16||u.rez)){Object.assign(u,{dead:0,hp:u.t.hp,x:u.hx,z:u.hz,fall:undefined,w:0,sw:0});u.g.rotation.set(0,u.ry,0)}return}
@@ -1663,7 +1669,7 @@ function guardBrain(u,dt,dp){if((u.nt=(u.nt||0)-dt)<0){u.nt=.4;const t=u.tg;if(!
 /* жители гуляют от места к месту, при опасности бегут к середине селения */
 function civBrain(u,dt,dp){if((u.nt=(u.nt||0)-dt)<0){u.nt=.5;const e=nearFoe(u,12);u.run=e&&(e.raid||e.st==='chase')?e:null;if(u.run&&!u.shout&&dp<26){u.shout=1;setTimeout(()=>u.shout=0,15000);barkU(u,pick(['Помогите!','Стража!','Чудища!','Спасайтесь!']))}}
  if(u.run){const c=u.town,ax=u.x-u.run.x,az=u.z-u.run.z,l=hypot(ax,az)||1,dx=c.x-u.x,dz=c.z-u.z,m=hypot(dx,dz)||1;return[m<3?[ax,az]:[ax/l*.7+dx/m,az/l*.7+dz/m],4.7]}
- if(dp<3&&!u.sit){u.ry=lerpA(u.ry,atan2(P.x-u.x,P.z-u.z),dt*5);return[[0,0],1]}
+ if((dp<3||u.wv)&&!u.sit){u.ry=lerpA(u.ry,atan2(P.x-u.x,P.z-u.z),dt*5);return[[0,0],1]}
  if(u.wt>0){u.wt-=dt;return[[0,0],1]}if(!u.go){for(let i=0;i<9;i++){const a=random()*6.28,r=rnd(3,u.rad||17),x=u.town.x+cos(a)*r,z=u.town.z+sin(a)*r;if(H(x,z)<.7||sAt(x,z).some(s=>inSolid(s,x,z)))continue;u.go=[x,z];u.gt=22;break}}
  if(!u.go)return[[0,0],1];u.gt-=dt;const dx=u.go[0]-u.x,dz=u.go[1]-u.z;if(hypot(dx,dz)<.8||u.gt<0){u.go=null;u.wt=rnd(2,9);return[[0,0],1]}return[[dx,dz],u.r.sp*(u.fast||1)]}
 /* короткая реплика над головой */
@@ -1836,7 +1842,7 @@ function npcIdle(n){const h=n.m,t=uT.value+n.x*3,d=hypot(P.x-n.x,P.z-n.z);h.g.vi
  if(n.in){const a=max(g(2,5),near?g(6,10):0),s=sin(t*2.7)*a;h.aR.rotation.set(-.08-a*.7+s*.1,0,-.1-a*.15);bend(h.eR,.35+a*1.1+s*.12);h.aL.rotation.set(-.1-g(6.5,9.5)*.4,0,.1);bend(h.eL,.35+g(6.5,9.5)*1.1)}
  if(n.id==='elder'){const a=max(g(1,4.6),near?g(5.5,9)*.8:0),s=sin(t*3.1)*a;h.aL.rotation.set(-.05-a*.75+s*.08,0,.08+a*.22+s*.06);bend(h.eL,.35+a*1.15+s*.14);h.aR.rotation.set(-.32+br*.01,0,-.16);bend(h.eR,.95)}
  if(n.id==='smith'){const a=g(2,6),k=a*pow3(max(0,sin(t*4.2)));h.aR.rotation.set(-.12-a*.55-k*.35,0,-.1);bend(h.eR,.7+a*.55+k*.5);h.aL.rotation.set(-.1-a*.45,0,.14);bend(h.eL,.45+a*.95)}
- if(n.id==='herb'){const a=g(1.5,5),s=sin(t*1.3);h.aL.rotation.set(-.28+s*.04,0,.16);bend(h.eL,1.3+s*.03);h.aR.rotation.set(-.08-a*.85,0,-.08+a*.3);bend(h.eR,.35+a*1.15+sin(t*3)*.08*a)}}
+ greetN(n,h,d);if(n.id==='herb'&&!n.wv){const a=g(1.5,5),s=sin(t*1.3);h.aL.rotation.set(-.28+s*.04,0,.16);bend(h.eL,1.3+s*.03);h.aR.rotation.set(-.08-a*.85,0,-.08+a*.3);bend(h.eR,.35+a*1.15+sin(t*3)*.08*a)}if(n.wv)waveArm(h,n.wv,uT.value-n.w0)}
 const pow3=x=>x*x*x;
 function stepKing(e,dt,dx,dz,d){
  if(P.main!==3){if(P.main>3&&!e.dead){e.dead=9;e.g.visible=false}return[0,0]}
@@ -1888,15 +1894,25 @@ function shoot(a,k,v,d,o){const y=H(P.x,P.z)+A.y+1.38;return bolt(P.x+sin(a)*.75
 const SID={};for(const[S,x]of[['R',-1],['L',1]])SID[S]={b:null,x};
 function armTo(h,S,p,pole){const q=SID[S];if(!q.b){q.b=frameQ(V3(q.x*SX,-SY,0),HERO.pal['e'+S].ax,new T.Quaternion()).invert();q.u=HERO.pal['e'+S].parent.quaternion.clone().invert()}
  cI.multiplyMatrices(h.b.matrix,h.tor.matrix).invert();ct.set(...p).applyMatrix4(cI);cp.set(...pole).transformDirection(cI);const a=reach(h['a'+S].position,ct.clone(),cp,.3,.34);frameQ(cu,cn,cQ).multiply(q.b);h['a'+S].quaternion.copy(cQ).multiply(q.u);h['e'+S].quaternion.setFromAxisAngle(h['e'+S].ax,a);cQ.multiply(h['e'+S].quaternion)}
-const hE0=new T.Euler();function holdW(h,S,o,x,y,z){cR.setFromRotationMatrix(cM.extractRotation(cI)).multiply(cS.setFromEuler(hE0.set(x,y,z)));cQ.multiply(h['h'+S].quaternion);o.quaternion.copy(cQ).invert().multiply(cR)}
-const aQ=[...Array(5)].map(()=>new T.Quaternion());
+const hE0=new T.Euler();function holdW(h,S,o,x,y,z,pre){cR.setFromRotationMatrix(cM.extractRotation(cI));if(pre)cR.multiply(pre);cR.multiply(cS.setFromEuler(hE0.set(x,y,z)));cQ.multiply(h['h'+S].quaternion);o.quaternion.copy(cQ).invert().multiply(cR)}
+const aQ=[...Array(5)].map(()=>new T.Quaternion()),cT=new T.Quaternion();
+/* лук держим перед правой щекой; NCK — где на согнутых пальцах лежит тетива, считая от запястья, NYA — разворот кисти к предплечью */
+const BX=-.12,BYH=1.5,BZ=.74,DRW=.42,NYA=.45,NCK=[.0157*cos(NYA)+.0694*sin(NYA),.0263,.0694*cos(NYA)-.0157*sin(NYA)];
+/* приветствие: подошёл герой — житель машет свободной рукой, не чаще раза в полминуты */
+const WVT=2.3,wvZ=new T.Vector3(0,0,1),wvQ=new T.Quaternion();
+function greetN(o,h,d){const t=uT.value;if(o.wv){if(t-o.w0<WVT&&t>=o.w0)return;setH(h,o.wv,0);h.hnd[o.wv].quaternion.identity();o.wv=''}
+ if(!playing||!h.hnd||A.dead||d>9){if(d>9)o.nr=0;return}if(d>6.5||o.nr)return;o.nr=1;if(t<(o.wn||0))return;
+ const S=!h.hnd.pR?'R':!h.hnd.pL?'L':'';if(S){o.wv=S;o.wn=t+rnd(28,55);o.w0=t}}
+function waveArm(h,S,u){const x=S==='R'?-1:1,w=smooth(.05,.45,u)*(1-smooth(WVT-.45,WVT,u)),s=sin(u*10.5)*smooth(.25,.6,u);if(w<=0)return;const a=h['a'+S],e=h['e'+S],m=h.hnd[S];
+ aQ[0].copy(a.quaternion);aQ[1].copy(e.quaternion);h.b.updateMatrix();h.tor.updateMatrix();armTo(h,S,[x*(.42+.06*s),1.72,.2],[x*.7,-1,.05]);holdW(h,S,m,PI,-x*PI/2,0,wvQ.setFromAxisAngle(wvZ,-x*(.12+.3*s)));
+ m.quaternion.copy(aQ[2].identity().slerp(m.quaternion,w));a.quaternion.copy(aQ[0].slerp(a.quaternion,w));e.quaternion.copy(aQ[1].slerp(e.quaternion,w));setH(h,S,w>.35?3:0)}
 function stepShot(h,dt){let k=1;
  if(A.atk>0){A.atk-=dt;k=clamp(1-A.atk/A.atkT,0,1);if(A.tg&&!A.tg.dead&&k<.55)A.ry=lerpA(A.ry,atan2(A.tg.x-P.x,A.tg.z-P.z),dt*14);if(!A.hit&&k>.55){A.hit=1;if(P.cls==='hun'){shoot(A.ry,'arrow',32,S.dmg()*1.5);snd.bow()}else{shoot(A.ry,'orb',23,S.sp()*.8);snd.zap()}}if(A.atk<=0){A.atk=0;if(A.buf>0||K.fire)attack()}}
- const on=A.atk>0||A.cast>0;A.aw=mix(A.aw,on?1:0,1-Math.exp(-dt*(on?16:7)));const w=A.aw;if(A.spin>0||A.dash>0)return;
+ const on=A.atk>0||A.cast>0;A.aw=mix(A.aw,on?1:0,1-Math.exp(-dt*(on?16:7)));const w=A.aw;if(P.cls==='hun'&&(w<.02||A.spin>0||A.dash>0)){setH(h,'R',0);h.hnd.R.quaternion.identity();h.hnd.L.quaternion.copy(h.hnd.q0)}if(A.spin>0||A.dash>0)return;
  if(P.cls==='hun'){if(w<.02){h.bow.pull(0,0);h.bow.quaternion.copy(h.bow.q0);return}
   h.b.rotation.y-=.42*w;h.tor.rotation.y-=.8*w;h.tor.rotation.x*=1-w*.7;h.head.rotation.y+=1.15*w;h.b.updateMatrix();h.tor.updateMatrix();const dr=A.cast>0?1:A.atk>0?smooth(.08,.5,k)*(k<.55?1:0):0,B=[h.aL,h.eL,h.aR,h.eR];B.forEach((b,i)=>aQ[i].copy(b.quaternion));
-  armTo(h,'L',[.05,1.44,.62],[.6,-.7,.1]);holdW(h,'L',h.bow,0,0,0);cS.copy(h.bow.quaternion);h.bow.quaternion.copy(h.bow.q0).slerp(cS,w);
-  const dk=A.atk>0&&k>=.55?1-smooth(.75,1,k):dr;armTo(h,'R',[mix(.03,-.09,dk),1.43,mix(.4,-.02,dk)],[-.9,.1,-.35]);B.forEach((b,i)=>{b.quaternion.copy(aQ[i].slerp(b.quaternion,w))});h.bow.pull(dr*.46*w,dr>.05&&w>.4)}
+  armTo(h,'L',[BX,BYH,BZ],[.6,-.7,.1]);cT.copy(cQ);holdW(h,'L',h.bow,0,0,0);cS.copy(h.bow.quaternion);h.bow.quaternion.copy(h.bow.q0).slerp(cS,w);cQ.copy(cT);holdW(h,'L',h.hnd.L,-PI/2,0,0);h.hnd.L.quaternion.copy(aQ[4].copy(h.hnd.q0).slerp(h.hnd.L.quaternion,w));
+  const dk=A.atk>0&&k>=.55?1-smooth(.75,1,k):dr;setH(h,'R',A.cast>0||(A.atk>0&&k<.55)?2:0);armTo(h,'R',[BX-NCK[0],BYH-NCK[1],BZ-.17-DRW*dk-NCK[2]],[-.75,.35,-.75]);holdW(h,'R',h.hnd.R,-PI/2,0,NYA);h.hnd.R.quaternion.copy(aQ[4].identity().slerp(h.hnd.R.quaternion,w));B.forEach((b,i)=>{b.quaternion.copy(aQ[i].slerp(b.quaternion,w))});h.bow.pull(dr*DRW*w,dr>.05&&w>.4)}
  else{h.b.updateMatrix();h.tor.updateMatrix();const t=uT.value,a=A.atk>0?smooth(0,.4,k)*(1-smooth(.42,.58,k)):0,f=A.atk>0?smooth(.42,.58,k)*(1-smooth(.8,1,k)):A.cast>0?1:0,s=min(1,(h.v||0)/5),bo=sin(2*PI*(h.gp||0)*2)*.03*s;
   armTo(h,'R',[mix(mix(-.36,-.42,a),-.17,f),mix(1.04+bo,1.42,max(a,f)),mix(mix(.25+s*.05,-.02,a),.58,f)],[-.7,-.7,-.3]);holdW(h,'R',h.staff,mix(mix(.05+s*.25,-.35,a),.95,f),0,mix(.03,0,f));
   if(f>0||A.cast>0){const g=max(f*.7,A.cast>0?1:0);aQ[0].copy(h.aL.quaternion);aQ[1].copy(h.eL.quaternion);armTo(h,'L',[.3,1.5,.42],[.7,-.6,0]);h.aL.quaternion.copy(aQ[0].slerp(h.aL.quaternion,g));h.eL.quaternion.copy(aQ[1].slerp(h.eL.quaternion,g))}
