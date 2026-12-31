@@ -1,0 +1,13 @@
+{
+  "name": "Тень кургана",
+  "short_name": "Тень кургана",
+  "description": "3D-приключение в браузере: четыре материка, подземелья, драконы и сражения",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#17302e",
+  "theme_color": "#17302e",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
